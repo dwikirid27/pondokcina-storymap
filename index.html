@@ -60,6 +60,11 @@ h1,h2,h3{line-height:1.08;text-wrap:balance;margin:0}
 .hero h1{font-size:clamp(30px,5vw,46px);font-weight:800}
 .hero h1 span{display:block;color:var(--yellow)}
 .hero p{max-width:60ch;color:#dbe6fb}
+.hero .tag{font-size:15px;font-style:italic;color:#b9cdf5;margin:10px 0 0}
+.follow{display:flex;gap:12px;align-items:flex-start;background:#fff;color:var(--navy);border-left:6px solid var(--yellow);border-radius:12px;padding:14px 16px;margin:18px 0 4px;max-width:60ch}
+.follow svg{flex:none;width:30px;height:30px;margin-top:2px}
+.follow strong{display:block;font-size:clamp(20px,2.6vw,24px);font-weight:800;line-height:1.15}
+.follow span{display:block;font-size:15px;color:var(--muted);margin-top:4px;line-height:1.45}
 .facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:20px 0}
 .fact{background:rgba(255,255,255,.08);border-radius:12px;padding:12px 14px}
 .fact b{display:block;font-size:24px;color:#fff}
@@ -77,7 +82,12 @@ h1,h2,h3{line-height:1.08;text-wrap:balance;margin:0}
 <header class="hero">
   <p class="kicker">Urbanisation and its challenges in Indonesia</p>
   <h1>Pondok Cina, Depok <span>in the field</span></h1>
-  <p>A city shaped by those who pass through it, and decided by those who don't. Follow our fieldwork, stop by stop, through the neighbourhood between a campus and a commuter station.</p>
+  <p class="tag">A city shaped by those who pass through it, and decided by those who don't.</p>
+  <div class="follow">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7z" fill="#1560d0"/><circle cx="12" cy="9" r="2.8" fill="#ffd21f"/></svg>
+    <div><strong>Follow our fieldwork, stop by stop</strong>
+    <span>Walk with us through Pondok Cina, between a campus and a commuter station. Each stop pins our photos to the place they were taken.</span></div>
+  </div>
   <div class="facts">
     <div class="fact"><b>10,845</b><small>people per km² in Depok (BPS Kota Depok, 2026)</small></div>
     <div class="fact"><b>24.5%</b><small>of Depok residents commute across city lines daily (BPS, 2023)</small></div>
