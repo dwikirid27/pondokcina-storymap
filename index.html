@@ -35,6 +35,10 @@ h1,h2,h3{line-height:1.08;text-wrap:balance;margin:0}
 }
 .leaflet-container{font-family:inherit}
 .pin{width:34px;height:34px;border-radius:50%;background:var(--blue);color:#fff;font-weight:800;font-size:15px;display:grid;place-items:center;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35);transition:transform .3s,background .3s}
+.toponym .t{position:absolute;left:0;top:0;transform:translate(-50%,-50%);color:#fff;font:800 13px/1.15 Poppins,sans-serif;text-align:center;white-space:nowrap;text-shadow:0 0 3px #000,0 0 6px #000,0 1px 2px #000}
+.toponym .t small{font-weight:600;font-size:11px;color:#e6ecf8}
+.toponym .t.left{transform:translate(-100%,-50%);text-align:right}
+.toponym .t.road{color:#ffd21f;font-size:12px;transform:translate(-50%,-50%) rotate(79deg)}
 .pin.on{background:var(--yellow);color:var(--navy);transform:scale(1.25)}
 </style>
 <div id="map" role="region" aria-label="Map of fieldwork sites"></div>
@@ -208,7 +212,20 @@ if (window.L) {
     maxZoom: 19, attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics' }).addTo(map);
   map.fitBounds(allBounds());
 
-  L.polyline(STOPS.map(s => [s.lat, s.lng]), { color: '#ffd21f', weight: 4, dashArray: '8 8', opacity: .9 }).addTo(map);
+  /* Study-area outlines, traced from the poster map (approximate) */
+  const AREAS = {"ui":[[-6.349377,106.826124],[-6.350915,106.831849],[-6.353736,106.831593],[-6.35613,106.831422],[-6.356985,106.832277],[-6.358181,106.831337],[-6.360575,106.831251],[-6.362285,106.831251],[-6.364336,106.831422],[-6.364336,106.821937],[-6.361601,106.822535],[-6.358865,106.823304],[-6.355446,106.824159],[-6.352027,106.825184],[-6.350659,106.825697]],"res":[[-6.356365,106.831732],[-6.356012,106.833729],[-6.355495,106.835374],[-6.357305,106.834317],[-6.358598,106.834199],[-6.358951,106.835139],[-6.358716,106.836549],[-6.359186,106.837254],[-6.359891,106.837489],[-6.361302,106.837372],[-6.362712,106.838194],[-6.364123,106.838547],[-6.365063,106.839134],[-6.366708,106.840074],[-6.367414,106.840074],[-6.367531,106.838899],[-6.367179,106.837724],[-6.367766,106.836549],[-6.368354,106.835374],[-6.369059,106.834199],[-6.370705,106.833612],[-6.368824,106.833377],[-6.366944,106.832789],[-6.366003,106.831967],[-6.365063,106.831614],[-6.362712,106.831732],[-6.360361,106.831614],[-6.358481,106.831614],[-6.35754,106.832084]],"tod":[[-6.366708,106.831967],[-6.366473,106.832672],[-6.367414,106.833142],[-6.369765,106.833259],[-6.37188,106.833024],[-6.37188,106.831849],[-6.369765,106.831614],[-6.367884,106.831732]],"margonda":[[-6.35801,106.831614],[-6.360361,106.832084],[-6.362712,106.832554],[-6.365063,106.832789],[-6.366944,106.833142],[-6.368589,106.833377],[-6.370705,106.832789]]};
+  const line = { interactive: false, fill: false, weight: 3, opacity: .95 };
+  L.polygon(AREAS.ui, { ...line, color: '#3d7bff' }).addTo(map);
+  L.polygon(AREAS.res, { ...line, color: '#ff3b3b' }).addTo(map);
+  L.polygon(AREAS.tod, { ...line, color: '#4fe3f0' }).addTo(map);
+  L.polyline(AREAS.margonda, { ...line, color: '#ffd21f', weight: 4, dashArray: '9 9' }).addTo(map);
+  const label = (ll, text, cls) => L.marker(ll, { interactive: false, keyboard: false,
+    icon: L.divIcon({ className: 'toponym', html: '<span class="t ' + (cls || '') + '">' + text + '</span>', iconSize: [0, 0] }) }).addTo(map);
+  label([-6.354249, 106.827919], 'Universitas Indonesia<br><small>University area</small>');
+  label([-6.361772, 106.836314], 'Residential area<br><small>Pondok Cina</small>');
+  label([-6.369294, 106.831614], 'Pondok Cina Station<br><small>TOD area</small>', 'left');
+  label([-6.363652, 106.832601], 'Jl. Margonda Raya', 'road');
+
   pins = STOPS.map((s, i) => L.marker([s.lat, s.lng], {
       icon: L.divIcon({ className: '', html: `<div class="pin">${i + 1}</div>`, iconSize: [34, 34], iconAnchor: [17, 17] }),
       title: s.label + ': ' + s.title
