@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pondok Cina fieldwork: a photo map story</title>
+<meta name="description" content="A scrolling photo map story of urbanisation fieldwork in Pondok Cina, Depok, Indonesia. ATI5069 Field Studies in Urban Policy and Governance, Monash University.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+/* VOICE: field notebook from a research poster: direct, factual, warm
+   IDEA: the poster's aerial map comes alive; each photo is a pin you travel to
+   PICTURE: a full-height map that flies between fieldwork sites as you scroll
+   COLOUR and TYPE: poster navy + bright blue, yellow route accent; Poppins
+   LAYOUT: phone: map on top, story cards below; desktop: story left, map right */
+:root{--navy:#0b2464;--blue:#1560d0;--sky:#e8f0fc;--yellow:#ffd21f;--ink:#101828;--muted:#4a5568;--card:#fff;--bg:#f3f6fb}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{font:16px/1.6 Poppins,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg);overflow-x:clip}
+h1,h2,h3{line-height:1.08;text-wrap:balance;margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#map{position:fixed;top:0;left:0;right:0;height:42svh;z-index:1;background:#dfe6f0}
+.story{position:relative;z-index:2;margin-top:42svh;padding:0 14px 40px}
+@media(min-width:900px){
+  #map{left:42%;height:100vh}
+  .story{margin-top:0;width:42%;padding:0 32px 60px}
+}
+.leaflet-container{font-family:inherit}
+.pin{width:34px;height:34px;border-radius:50%;background:var(--blue);color:#fff;font-weight:800;font-size:15px;display:grid;place-items:center;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35);transition:transform .3s,background .3s}
+.pin.on{background:var(--yellow);color:var(--navy);transform:scale(1.25)}
+</style>
+<div id="map" role="region" aria-label="Map of fieldwork sites"></div>
+
+<style>
+.id{position:fixed;z-index:1000;top:10px;right:10px;max-width:min(62vw,340px);background:rgba(11,36,100,.9);color:#fff;border-radius:12px;padding:8px 12px;font-size:12px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.3);pointer-events:none}
+.id p{margin:0}
+.id .names b{font-weight:600}
+.id .unit{color:var(--yellow);font-weight:600;margin-top:4px}
+@media(min-width:900px){.id{top:16px;right:16px;padding:12px 16px;font-size:13px}}
+</style>
+<aside class="id" aria-label="Research team">
+  <p class="names"><b>Ayub Sofyan Albana</b> (MMDC) · <b>M. Dwiki Ridhwan</b> (MPPM) · <b>Marselina Tabita</b> (MPPM) · <b>Ocktya Larastika</b> (MPPM)</p>
+  <p class="unit">ATI5069 Field Studies in Urban Policy and Governance, Monash University, Indonesia</p>
+</aside>
+
+<main class="story">
+
+<style>
+.hero{background:var(--navy);color:#fff;margin:0 -14px;padding:34px 22px 30px}
+@media(min-width:900px){.hero{margin:0 -32px;padding:56px 32px 44px;min-height:100vh;display:flex;flex-direction:column;justify-content:center}}
+.kicker{font-size:14px;color:#b9cdf5;margin:0 0 10px}
+.hero h1{font-size:clamp(30px,5vw,46px);font-weight:800}
+.hero h1 span{display:block;color:var(--yellow)}
+.hero p{max-width:60ch;color:#dbe6fb}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:20px 0}
+.fact{background:rgba(255,255,255,.08);border-radius:12px;padding:12px 14px}
+.fact b{display:block;font-size:24px;color:#fff}
+.fact small{color:#b9cdf5;font-size:13px;line-height:1.35;display:block}
+.cue{display:inline-flex;align-items:center;gap:10px;font:800 18px Poppins,sans-serif;background:var(--yellow);color:var(--navy);border:0;border-radius:30px;padding:12px 24px;min-height:52px;margin-top:10px;cursor:pointer;box-shadow:0 4px 16px rgba(255,210,31,.35);align-self:flex-start}
+.cue .arr{display:inline-block;animation:bob 1.2s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(-3px)}50%{transform:translateY(5px)}}
+.cue-hint{font-size:14px;color:#b9cdf5;margin:10px 0 0}
+.float-cue{position:fixed;z-index:1500;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);display:inline-flex;align-items:center;gap:10px;font:800 17px Poppins,sans-serif;background:var(--yellow);color:var(--navy);border:3px solid var(--navy);border-radius:30px;padding:10px 22px;min-height:52px;cursor:pointer;box-shadow:0 6px 22px rgba(0,0,0,.35);white-space:nowrap;transition:opacity .4s,transform .4s}
+.float-cue .arr{display:inline-block;animation:bob 1.2s ease-in-out infinite}
+.float-cue.hide{opacity:0;pointer-events:none;transform:translate(-50%,20px)}
+@media(min-width:900px){.float-cue{left:21%}}
+@media(max-width:899px){.cue,.cue-hint{display:none}}
+</style>
+<header class="hero">
+  <p class="kicker">Urbanisation and its challenges in Indonesia</p>
+  <h1>Pondok Cina, Depok <span>in the field</span></h1>
+  <p>A city shaped by those who pass through it, and decided by those who don't. Follow our fieldwork, stop by stop, through the neighbourhood between a campus and a commuter station.</p>
+  <div class="facts">
+    <div class="fact"><b>10,845</b><small>people per km² in Depok (BPS Kota Depok, 2026)</small></div>
+    <div class="fact"><b>24.5%</b><small>of Depok residents commute across city lines daily (BPS, 2023)</small></div>
+  </div>
+  <button type="button" class="cue" data-start>Scroll to begin <span class="arr" aria-hidden="true">↓</span></button>
+  <p class="cue-hint">Scroll down or tap the button. The map follows each fieldwork stop.</p>
+</header>
+<button type="button" class="float-cue" id="floatCue" data-start>Scroll to begin <span class="arr" aria-hidden="true">↓</span></button>
+
+<style>
+.chap{background:var(--card);border-radius:16px;box-shadow:0 6px 24px rgba(11,36,100,.12);margin:28px 0 46vh;overflow:hidden}
+.chap:last-of-type{margin-bottom:28px}
+@media(min-width:900px){.chap{margin:22vh 0 40vh}}
+.gal{position:relative}
+.track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;outline-offset:-3px}
+.track::-webkit-scrollbar{display:none}
+.chap figure{margin:0;cursor:zoom-in;position:relative;flex:0 0 100%;scroll-snap-align:start}
+.chap img{display:block;width:100%;aspect-ratio:1800/832;object-fit:cover;background:var(--sky)}
+.chap figure::after{content:"Tap to enlarge";position:absolute;right:10px;bottom:10px;background:rgba(11,36,100,.8);color:#fff;font-size:13px;padding:3px 10px;border-radius:12px}
+.nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:var(--navy);font-size:28px;font-weight:800;line-height:1;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.nav.prev{left:8px}.nav.next{right:8px}
+.nav:disabled{opacity:.35;cursor:default}
+.count{position:absolute;left:10px;top:10px;background:rgba(11,36,100,.8);color:#fff;font-size:13px;font-weight:600;padding:3px 10px;border-radius:12px}
+.dots{display:flex;justify-content:center;gap:6px;padding:10px 0 0}
+.dots i{width:8px;height:8px;border-radius:50%;background:#c9d5ea}
+.dots i.on{background:var(--blue);width:22px;border-radius:4px}
+.chap .txt{padding:16px 18px 18px}
+.num{display:inline-block;background:var(--blue);color:#fff;font-weight:600;font-size:13px;padding:3px 12px;border-radius:12px;margin-bottom:10px}
+.chap h2{font-size:clamp(22px,3vw,28px);color:var(--navy);font-weight:800}
+.where{font-size:13px;color:var(--muted);margin:10px 0 0}
+.where a{color:var(--blue)}
+</style>
+<div id="chapters"></div>
+
+<style>
+.end{background:var(--navy);color:#fff;margin:40px -14px 0;padding:30px 22px}
+@media(min-width:900px){.end{margin:40px -32px 0;padding:44px 32px}}
+.end h2{font-size:clamp(24px,3.4vw,32px);color:var(--yellow);font-weight:800;margin-bottom:12px}
+.end h3{font-size:16px;color:#b9cdf5;font-weight:600;margin:18px 0 4px}
+.end ul{margin:0;padding-left:20px}
+.end li{margin:4px 0;font-weight:600}
+</style>
+<section class="end">
+  <h2>Discussion</h2>
+  <h3>Policy lens</h3>
+  <ul><li>Who decides which block goes, and who pays to keep the green ones?</li><li>Who should be responsible for devotion workers?</li></ul>
+  <h3>Communication lens</h3>
+  <ul><li>How do you engage temporary residents who are not part of local networks and will leave in two years?</li></ul>
+  <h3>Your lens</h3>
+  <ul><li>What does your own discipline see in the same grid?</li></ul>
+</section>
+</main>
+
+<style>
+.lb{position:fixed;inset:0;z-index:2000;background:rgba(5,12,32,.94);display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px}
+.lb.open{display:flex}
+.lb img{max-width:100%;max-height:82vh;border-radius:8px}
+.lb p{color:#fff;font-weight:600;margin:12px 0 0;text-align:center}
+.lb .lbnav{top:50%;right:auto;left:10px;transform:translateY(-50%);font-size:30px;line-height:1}
+.lb #lbNext{left:auto;right:10px}
+.lb .lbnav:disabled{opacity:.3}
+.lb .lbnav[hidden]{display:none}
+.lb button{position:absolute;top:12px;right:12px;width:44px;height:44px;border-radius:50%;border:0;background:#fff;color:var(--navy);font-size:22px;font-weight:800;cursor:pointer}
+</style>
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Enlarged photo">
+  <button type="button" id="lbClose" aria-label="Close">×</button>
+  <img id="lbImg" alt="">
+  <p id="lbCap"></p>
+  <button type="button" class="lbnav" id="lbPrev" aria-label="Previous photo">‹</button>
+  <button type="button" class="lbnav" id="lbNext" aria-label="Next photo">›</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+/* ===== STORY STOPS: add one entry per photo, in story order =====
+   photo: file in the photos/ folder · lat/lng: decimal degrees · zoom: 15–18 */
+const STOPS = [
+  { label: "Fieldwork 1", title: "Visit to Maggot House & Temporary Waste Landfill",
+    photos: ["photos/fieldwork-1.jpg"], lat: -6.355303652768055, lng: 106.83471358166264, zoom: 17 },
+  { label: "Fieldwork 2", title: "Discussion at UI Campus",
+    photos: ["photos/fieldwork-2.jpg"], lat: -6.362290, lng: 106.829588, zoom: 17 }
+];
+/* More photos at one stop: list them all, e.g.
+   photos: ["photos/fieldwork-1a.jpg", "photos/fieldwork-1b.jpg", "photos/fieldwork-1c.jpg"] */
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+document.getElementById('chapters').innerHTML = STOPS.map((s, i) => `
+  <article class="chap" data-i="${i}">
+    <div class="gal">
+      <div class="track" tabindex="0" aria-label="${esc(s.label)} photos">
+        ${s.photos.map((p, j) => `<figure data-i="${i}" data-j="${j}"><img src="${esc(p)}" alt="${esc(s.label + ': ' + s.title + ' (photo ' + (j + 1) + ')')}" loading="lazy"></figure>`).join('')}
+      </div>
+      ${s.photos.length > 1 ? `
+      <button type="button" class="nav prev" aria-label="Previous photo">‹</button>
+      <button type="button" class="nav next" aria-label="Next photo">›</button>
+      <span class="count">1 / ${s.photos.length}</span>
+      <div class="dots">${s.photos.map((_, j) => `<i class="${j ? '' : 'on'}"></i>`).join('')}</div>` : ''}
+    </div>
+    <div class="txt">
+      <span class="num">${esc(s.label)}</span>
+      <h2>${esc(s.title)}</h2>
+      <p class="where">📍 <a href="https://www.google.com/maps?q=${s.lat},${s.lng}" target="_blank" rel="noopener">${s.lat.toFixed(5)}, ${s.lng.toFixed(5)}</a></p>
+    </div>
+  </article>`).join('');
+
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let map = null, pins = [];
+const allBounds = () => L.latLngBounds(STOPS.map(s => [s.lat, s.lng])).pad(0.6);
+
+if (window.L) {
+  map = L.map('map', { zoomControl: true, scrollWheelZoom: false, attributionControl: true });
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 19, attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics' }).addTo(map);
+  map.fitBounds(allBounds());
+
+  L.polyline(STOPS.map(s => [s.lat, s.lng]), { color: '#ffd21f', weight: 4, dashArray: '8 8', opacity: .9 }).addTo(map);
+  pins = STOPS.map((s, i) => L.marker([s.lat, s.lng], {
+      icon: L.divIcon({ className: '', html: `<div class="pin">${i + 1}</div>`, iconSize: [34, 34], iconAnchor: [17, 17] }),
+      title: s.label + ': ' + s.title
+    }).addTo(map).on('click', () => document.querySelector(`.chap[data-i="${i}"]`).scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' })));
+
+}
+
+const floatCue = document.getElementById('floatCue');
+const firstChap = document.querySelector('.chap');
+document.querySelectorAll('[data-start]').forEach(b => b.addEventListener('click', () =>
+  firstChap.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' })));
+const heroCue = document.querySelector('.cue');
+const cueCheck = () => {
+  const inlineShown = heroCue.offsetParent !== null && heroCue.getBoundingClientRect().top < innerHeight - 90;
+  floatCue.classList.toggle('hide', inlineShown || firstChap.getBoundingClientRect().top < innerHeight * 0.75);
+};
+addEventListener('resize', cueCheck);
+addEventListener('scroll', cueCheck, { passive: true });
+cueCheck();
+
+let active = -1;
+function go(i) {
+  if (i === active || !map) return;
+  active = i;
+  pins.forEach((p, k) => p.getElement()?.firstChild?.classList.toggle('on', k === i));
+  if (i < 0) { map.flyToBounds(allBounds(), { duration: reduce ? 0 : 1.2 }); return; }
+  const s = STOPS[i];
+  if (reduce) map.setView([s.lat, s.lng], s.zoom); else map.flyTo([s.lat, s.lng], s.zoom, { duration: 1.4 });
+}
+
+const io = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) go(+e.target.dataset.i); });
+}, { rootMargin: '-45% 0px -45% 0px' });
+document.querySelectorAll('.chap').forEach(c => io.observe(c));
+const heroIo = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) go(-1); });
+}, { rootMargin: '-45% 0px -45% 0px' });
+heroIo.observe(document.querySelector('.hero'));
+
+/* photo galleries: buttons, arrow keys, counter and dots */
+document.querySelectorAll('.gal').forEach(g => {
+  const t = g.querySelector('.track'), n = t.children.length;
+  if (n < 2) return;
+  const prev = g.querySelector('.prev'), next = g.querySelector('.next'), count = g.querySelector('.count'), dots = [...g.querySelectorAll('.dots i')];
+  const idx = () => Math.round(t.scrollLeft / t.clientWidth);
+  const show = j => t.scrollTo({ left: Math.max(0, Math.min(n - 1, j)) * t.clientWidth, behavior: reduce ? 'auto' : 'smooth' });
+  const sync = () => { const j = idx(); count.textContent = (j + 1) + ' / ' + n; dots.forEach((d, k) => d.classList.toggle('on', k === j)); prev.disabled = j === 0; next.disabled = j === n - 1; };
+  prev.addEventListener('click', () => show(idx() - 1));
+  next.addEventListener('click', () => show(idx() + 1));
+  t.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') { e.preventDefault(); show(idx() - 1); } if (e.key === 'ArrowRight') { e.preventDefault(); show(idx() + 1); } });
+  t.addEventListener('scroll', sync, { passive: true });
+  sync();
+});
+
+/* lightbox, with previous/next when a stop has several photos */
+const lb = document.getElementById('lb'), lbImg = document.getElementById('lbImg'), lbCap = document.getElementById('lbCap');
+const lbPrev = document.getElementById('lbPrev'), lbNext = document.getElementById('lbNext');
+let lbStop = 0, lbPhoto = 0;
+function lbShow() {
+  const s = STOPS[lbStop], n = s.photos.length;
+  lbImg.src = s.photos[lbPhoto]; lbImg.alt = s.title;
+  lbCap.textContent = s.label + ' · ' + s.title + (n > 1 ? '  (' + (lbPhoto + 1) + ' / ' + n + ')' : '');
+  lbPrev.hidden = lbNext.hidden = n < 2;
+  lbPrev.disabled = lbPhoto === 0; lbNext.disabled = lbPhoto === n - 1;
+}
+document.getElementById('chapters').addEventListener('click', e => {
+  const f = e.target.closest('figure'); if (!f) return;
+  lbStop = +f.dataset.i; lbPhoto = +f.dataset.j; lbShow();
+  lb.classList.add('open'); document.getElementById('lbClose').focus();
+});
+const step = d => { const n = STOPS[lbStop].photos.length; lbPhoto = Math.max(0, Math.min(n - 1, lbPhoto + d)); lbShow(); };
+lbPrev.addEventListener('click', () => step(-1));
+lbNext.addEventListener('click', () => step(1));
+const close = () => lb.classList.remove('open');
+document.getElementById('lbClose').addEventListener('click', close);
+lb.addEventListener('click', e => { if (e.target === lb) close(); });
+document.addEventListener('keydown', e => {
+  if (!lb.classList.contains('open')) return;
+  if (e.key === 'Escape') close();
+  if (e.key === 'ArrowLeft') step(-1);
+  if (e.key === 'ArrowRight') step(1);
+});
+}
+</script>
+</body>
+</html>
