@@ -27,7 +27,8 @@ h1,h2,h3{line-height:1.08;text-wrap:balance;margin:0}
 
 <style>
 #map{position:fixed;top:0;left:0;right:0;height:42svh;z-index:1;background:#dfe6f0}
-.story{position:relative;z-index:2;margin-top:42svh;padding:0 14px 40px}
+.story{position:relative;z-index:2;padding:0 14px 40px}
+@media(max-width:899px){.story{position:fixed;top:42svh;left:0;right:0;bottom:0;overflow-y:auto;overscroll-behavior:contain;box-shadow:0 -4px 12px rgba(0,0,0,.25)}}
 @media(min-width:900px){
   #map{left:42%;height:100vh}
   .story{margin-top:0;width:42%;padding:0 32px 60px}
@@ -39,11 +40,11 @@ h1,h2,h3{line-height:1.08;text-wrap:balance;margin:0}
 <div id="map" role="region" aria-label="Map of fieldwork sites"></div>
 
 <style>
-.id{position:fixed;z-index:1000;top:10px;right:10px;max-width:min(62vw,340px);background:rgba(11,36,100,.9);color:#fff;border-radius:12px;padding:8px 12px;font-size:12px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.3);pointer-events:none}
+.id{position:fixed;z-index:1000;top:6px;right:6px;max-width:min(74vw,320px);background:rgba(11,36,100,.82);color:#fff;border-radius:8px;padding:4px 8px;font-size:9.5px;line-height:1.35;box-shadow:0 4px 14px rgba(0,0,0,.3);pointer-events:none}
 .id p{margin:0}
 .id .names b{font-weight:600}
-.id .unit{color:var(--yellow);font-weight:600;margin-top:4px}
-@media(min-width:900px){.id{top:16px;right:16px;padding:12px 16px;font-size:13px}}
+.id .unit{color:var(--yellow);font-weight:600;margin-top:2px}
+@media(min-width:900px){.id{top:16px;right:16px;max-width:340px;border-radius:12px;padding:12px 16px;font-size:13px;line-height:1.45}}
 </style>
 <aside class="id" aria-label="Research team">
   <p class="names"><b>Ayub Sofyan Albana</b> (MMDC) · <b>M. Dwiki Ridhwan</b> (MPPM) · <b>Marselina Tabita</b> (MPPM) · <b>Ocktya Larastika</b> (MPPM)</p>
@@ -190,6 +191,7 @@ const allBounds = () => L.latLngBounds(STOPS.map(s => [s.lat, s.lng])).pad(0.6);
 
 if (window.L) {
   map = L.map('map', { zoomControl: true, scrollWheelZoom: false, attributionControl: true });
+  map.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
   L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
     maxZoom: 19, attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics' }).addTo(map);
   map.fitBounds(allBounds());
@@ -212,7 +214,7 @@ const cueCheck = () => {
   floatCue.classList.toggle('hide', inlineShown || firstChap.getBoundingClientRect().top < innerHeight * 0.75);
 };
 addEventListener('resize', cueCheck);
-addEventListener('scroll', cueCheck, { passive: true });
+document.addEventListener('scroll', cueCheck, { passive: true, capture: true });
 cueCheck();
 
 let active = -1;
@@ -225,13 +227,16 @@ function go(i) {
   if (reduce) map.setView([s.lat, s.lng], s.zoom); else map.flyTo([s.lat, s.lng], s.zoom, { duration: 1.4 });
 }
 
+const pane = document.querySelector('.story');
+const ioRoot = matchMedia('(max-width: 899px)').matches ? pane : null;
+const ioOpts = { root: ioRoot, rootMargin: '-45% 0px -45% 0px' };
 const io = new IntersectionObserver(entries => {
   entries.forEach(e => { if (e.isIntersecting) go(+e.target.dataset.i); });
-}, { rootMargin: '-45% 0px -45% 0px' });
+}, ioOpts);
 document.querySelectorAll('.chap').forEach(c => io.observe(c));
 const heroIo = new IntersectionObserver(entries => {
   entries.forEach(e => { if (e.isIntersecting) go(-1); });
-}, { rootMargin: '-45% 0px -45% 0px' });
+}, ioOpts);
 heroIo.observe(document.querySelector('.hero'));
 
 /* photo galleries: buttons, arrow keys, counter and dots */
